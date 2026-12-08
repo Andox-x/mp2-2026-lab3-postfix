@@ -1,10 +1,10 @@
-// ����� ��� ���������� �������������� ���������
+// тесты для вычисления арифметических выражений
 #include <map>
 #include <stdexcept>
 #include "arithmetic.h"
 #include <gtest.h>
 
-//��������� ������ ���������� x, y, z 
+//Разрешены только переменные x, y, z 
 
 void ExpectPostfixError(TPostfix& p, size_t expPos) {
     try {
