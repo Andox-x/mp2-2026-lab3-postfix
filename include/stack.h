@@ -36,20 +36,20 @@ public:
 
 	T Top() const {
 		if (IsEmpty()) {
-			throw std::out_of_range("stack is empty");
+			throw std::out_of_range("Stack is empty");
 		}
 		return pMem[top];
 	}
 	void Pop() { 
 		if (IsEmpty()) {
-			throw std::out_of_range("stack is empty");
+			throw std::out_of_range("Stack is empty");
 		}
 		--top;
 	}
 	void Push(const T& val) {
 		if (top == static_cast<int>(memSize) - 1) {
 			if (memSize > static_cast<size_t>(INT_MAX) / 2) {
-				throw std::out_of_range("capacity overflow");
+				throw std::out_of_range("Capacity overflow");
 			}
 			T* tmpMem = new T[memSize * 2];
 			std::copy(pMem, pMem + (top + 1), tmpMem);

@@ -6,12 +6,14 @@
 
 //Разрешены только переменные x, y, z 
 
-void ExpectPostfixError(TPostfix& p, size_t expPos) {
+void ExpectArithmeticError(const std::string& expr, size_t expPos) {
     try {
-        p.Calculate();
-        FAIL() << "Expected TPostfixError";
+        std::map<char, double> vars;
+        TArithmetic p(expr);
+        p.Calculate(vars);
+        FAIL() << "Expected TArithmeticError";
     }
-    catch (const TPostfixError& e) {
+    catch (const TArithmeticError& e) {
         EXPECT_EQ(e.pos, expPos) << "Wrong position of error";
     }
     catch (...) {
@@ -19,132 +21,124 @@ void ExpectPostfixError(TPostfix& p, size_t expPos) {
     }
 }
 
-TEST(TPostfix, SimpleArithmetic) {
+TEST(TArithmetic, SimpleArithmetic) {
     std::map<char, double> vars;
-    TPostfix p("2 + 3 * 4", vars);
+    TArithmetic p("2 + 3 * 4");
 
-    EXPECT_EQ(p.Calculate(), 14.0);
+    EXPECT_DOUBLE_EQ(p.Calculate(vars), 14.0);
     EXPECT_EQ(p.GetInfix(), "2 + 3 * 4");
     EXPECT_EQ(p.GetPostfix(), "2 3 4 * +");
 }
 
-TEST(TPostfix, WithVariables) {
+TEST(TArithmetic, WithVariables) {
     std::map<char, double> vars = { {'x', 2.0}, {'y', 3.0}, {'z', 4.0} };
-    TPostfix p("x + y * z", vars);
+    TArithmetic p("x + y * z");
 
-    EXPECT_EQ(p.Calculate(), 14.0);
+    EXPECT_DOUBLE_EQ(p.Calculate(vars), 14.0);
     EXPECT_EQ(p.GetPostfix(), "x y z * +");
 }
 
-TEST(TPostfix, Parentheses) {
+TEST(TArithmetic, Parentheses) {
     std::map<char, double> vars;
-    TPostfix p("(2 + 3) * 4", vars);
+    TArithmetic p("(2 + 3) * 4");
 
-    EXPECT_EQ(p.Calculate(), 20.0);
+    EXPECT_DOUBLE_EQ(p.Calculate(vars), 20.0);
     EXPECT_EQ(p.GetPostfix(), "2 3 + 4 *");
 }
 
-TEST(TPostfix, UnaryMinus) {
+TEST(TArithmetic, UnaryMinus) {
     std::map<char, double> vars = { {'x', 5.0} };
-    
-    TPostfix p("-x + 10", vars);
+    TArithmetic p("-x + 10");
 
-    EXPECT_EQ(p.Calculate(), 5.0);
+    EXPECT_DOUBLE_EQ(p.Calculate(vars), 5.0);
     EXPECT_EQ(p.GetPostfix(), "x ~ 10 +");
 }
 
-TEST(TPostfix, UnaryMinusInsideParentheses) {
+TEST(TArithmetic, UnaryMinusInsideParentheses) {
     std::map<char, double> vars;
-    
-    TPostfix p("2 * (-3)", vars);
+    TArithmetic p("2 * (-3)");
 
-    EXPECT_EQ(p.Calculate(), -6.0);
+    EXPECT_DOUBLE_EQ(p.Calculate(vars), -6.0);
     EXPECT_EQ(p.GetPostfix(), "2 3 ~ *");
 }
 
-TEST(TPostfix, DecimalNumbers) {
+TEST(TArithmetic, DecimalNumbers) {
     std::map<char, double> vars;
-    TPostfix p("10.5 - 0.5", vars);
+    TArithmetic p("10.5 - 0.5");
 
-    EXPECT_EQ(p.Calculate(), 10.0);
+    EXPECT_DOUBLE_EQ(p.Calculate(vars), 10.0);
     EXPECT_EQ(p.GetPostfix(), "10.5 0.5 -");
 }
 
-TEST(TPostfix, DivisionAndMultiplication) {
+TEST(TArithmetic, DivisionAndMultiplication) {
     std::map<char, double> vars;
-    TPostfix p("10 / 2 * 3", vars);
+    TArithmetic p("10 / 2 * 3");
 
-    EXPECT_EQ(p.Calculate(), 15.0);
+    EXPECT_DOUBLE_EQ(p.Calculate(vars), 15.0);
     EXPECT_EQ(p.GetPostfix(), "10 2 / 3 *");
 }
 
-TEST(TPostfix, AllVariables) {
+TEST(TArithmetic, AllVariables) {
     std::map<char, double> vars = { {'x', 1.0}, {'y', 2.0}, {'z', 3.0} };
-    TPostfix p("x + y + z", vars);
+    TArithmetic p("x + y + z");
 
-    EXPECT_EQ(p.Calculate(), 6.0);
-    EXPECT_EQ(p.GetPostfix(), "x y z + +");
+    EXPECT_DOUBLE_EQ(p.Calculate(vars), 6.0);
+    EXPECT_EQ(p.GetPostfix(), "x y + z +");
 }
 
-TEST(TPostfix, Error_UnknownVariable) {
-    std::map<char, double> vars = { {'x', 1.0} };
-    TPostfix p("x + w", vars);
-
-    ExpectPostfixError(p, 4);
+TEST(TArithmetic, Error_UnknownVariable) {
+    ExpectArithmeticError("x + w", 4);
 }
 
-TEST(TPostfix, Error_UnbalancedParentheses_Close) {
+TEST(TArithmetic, Error_UnbalancedParentheses_Close) {
+    ExpectArithmeticError("2 + 3)", 5);
+}
+
+TEST(TArithmetic, Error_UnbalancedParentheses_Open) {
+    ExpectArithmeticError("(2 + 3", 0);
+}
+
+TEST(TArithmetic, Error_InvalidCharacter) {
+    ExpectArithmeticError("2 + @", 4);
+}
+
+TEST(TArithmetic, Error_UnknownFunction) {
+    ExpectArithmeticError("abc(5)", 0); 
+}
+
+TEST(TArithmetic, Error_DivisionByZero) {
+    ExpectArithmeticError("5 / 0", 2);
+}
+
+TEST(TArithmetic, Error_MissingOperand) {
+    ExpectArithmeticError("5 +", 2);
+}
+
+TEST(TArithmetic, Error_EmptyExpression) {
+    ExpectArithmeticError("", 0);
+}
+
+TEST(TArithmetic, Error_MoreOperatorsThanOperands) {
+    ExpectArithmeticError("5 + 3 +", 6);
+}
+
+TEST(TArithmetic, Error_MoreOperandsThanOperators) {
+    ExpectArithmeticError("5 + 3 4", 6);
+}
+
+TEST(TArithmetic, MathFunctions) {
     std::map<char, double> vars;
-    TPostfix p("2 + 3)", vars);
+    
+    TArithmetic p1("sin(0)");
+    EXPECT_DOUBLE_EQ(p1.Calculate(vars), 0.0);
+    EXPECT_EQ(p1.GetPostfix(), "0 sin");
 
-    ExpectPostfixError(p, 5);
-}
-
-TEST(TPostfix, Error_UnbalancedParentheses_Open) {
-    std::map<char, double> vars;
-    TPostfix p("(2 + 3", vars);
-
-    ExpectPostfixError(p, 0);
-}
-
-TEST(TPostfix, Error_DivisionByZero) {
-    std::map<char, double> vars;
-    TPostfix p("5 / 0", vars);
-
-    ExpectPostfixError(p, 2);
-}
-
-TEST(TPostfix, Error_MissingOperand) {
-    std::map<char, double> vars;
-    TPostfix p("5 +", vars);
-
-    ExpectPostfixError(p, 2);
-}
-
-TEST(TPostfix, Error_InvalidCharacter) {
-    std::map<char, double> vars;
-    TPostfix p("2 + @", vars);
-
-    ExpectPostfixError(p, 4);
-}
-
-TEST(TPostfix, Error_EmptyExpression) {
-    std::map<char, double> vars;
-    TPostfix p("", vars);
-
-    ExpectPostfixError(p, 0);
-}
-
-TEST(TPostfix, Error_MoreOperatorsThanOperands) {
-    std::map<char, double> vars;
-    TPostfix p("5 + 3 +", vars);
-
-    ExpectPostfixError(p, 6);
-}
-
-TEST(TPostfix, Error_MoreOperandsThanOperators) {
-    std::map<char, double> vars;
-    TPostfix p("5 + 3 4", vars);
-
-    ExpectPostfixError(p, 6);
+    TArithmetic p2("cos(0)");
+    EXPECT_DOUBLE_EQ(p2.Calculate(vars), 1.0);
+    
+    TArithmetic p3("tg(0)");
+    EXPECT_DOUBLE_EQ(p3.Calculate(vars), 0.0);
+    
+    TArithmetic p4("2 + sin(0)");
+    EXPECT_DOUBLE_EQ(p4.Calculate(vars), 2.0);
 }
