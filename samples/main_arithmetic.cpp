@@ -32,7 +32,7 @@ int main() {
 
     } 
     catch (const TArithmeticError& e) {
-        std::cerr << "ERROR at position " << e.pos << ": " << e.what() << "std::endl";
+        std::cerr << "ERROR at position " << e.pos << ": " << e.what() << std::endl;
         std::cerr << expr << std::endl;
         std::cerr << std::string(e.pos, ' ') << "^" << std::endl;
     }
